@@ -2,6 +2,8 @@
 // - el(tag, atributos, ...filhos) : cria elemento sem innerHTML (texto de fora nunca vira HTML)
 // - Telas: inicio() lista turmas, chamadas da semana e envio; chamadaTela(id) marca faltas, observações e alunos novos
 // - Fluxo: parear (QR no computador) → "Baixar turmas" → tocar na turma → tocar nos faltosos → "Pronto" → "Enviar ao computador"
+// - velocidadeTela(id) : modo velocidade, um aluno por vez: toque na área grande = PRESENTE, botão Faltou, Voltar e Observação (pequenos); ao fim, resumo
+// - sairDaChamada(c, turma) : volta ao início; se o modo velocidade parou no meio, pede confirmação (os não chamados ficam presentes)
 // Marcar = FALTOU. Quem não está marcado está presente. Tudo é salvo no aparelho a cada toque.
 import * as C from './chamada.js';
 import * as G from './guardado.js';
@@ -85,7 +87,8 @@ function inicio() {
     const n = t ? C.contagem(c, t) : { faltas: c.faltas.length, novos: c.novos.length };
     filhos.push(el('div', { class: 'folha linha' },
       el('div', {}, el('strong', {}, t ? nomeTurma(t) : c.turmaId),
-        el('div', { class: 'nota' }, `${C.diaDaSemana(c.data)} ${C.dataCurta(c.data)} · ${c.aulas === 2 ? '2 aulas' : '1 aula'} · ${n.faltas} falta(s)${n.novos ? ` · ${n.novos} novo(s)` : ''}`)),
+        el('div', { class: 'nota' }, `${C.diaDaSemana(c.data)} ${C.dataCurta(c.data)} · ${c.aulas === 2 ? '2 aulas' : '1 aula'} · ${n.faltas} falta(s)${n.novos ? ` · ${n.novos} novo(s)` : ''}`),
+        t && C.posicao(c) > 0 && !C.terminou(c, t.alunos.length) ? el('div', {}, el('span', { class: 'chip' }, `incompleta: ${C.posicao(c)} de ${t.alunos.length} chamados`)) : null),
       el('button', { onclick: () => chamadaTela(c.id) }, 'Abrir')));
   }
 
@@ -122,6 +125,14 @@ function atualizar(c) {
   return c;
 }
 
+/** Sai da chamada para o início. Se o modo velocidade parou no meio, avisa: quem não foi chamado fica como presente. */
+function sairDaChamada(c, turma) {
+  const total = turma.alunos.length;
+  const falta = total - C.posicao(c);
+  if (C.posicao(c) > 0 && falta > 0 && !confirm(`Você chamou só ${C.posicao(c)} de ${total}. ${falta === 1 ? 'O que falta fica' : `Os ${falta} que faltam ficam`} como PRESENTE${falta === 1 ? '' : 'S'}. Sair assim?`)) return;
+  inicio();
+}
+
 function chamadaTela(id) {
   const c = chamadas.find((x) => x.id === id);
   if (!c) { inicio(); return; }
@@ -147,13 +158,15 @@ function chamadaTela(id) {
 
   const n = C.contagem(c, turma);
   mostrar(
-    el('button', { class: 'discreto', onclick: inicio }, '← Voltar'),
+    el('button', { class: 'discreto', onclick: () => sairDaChamada(c, turma) }, '← Voltar'),
     el('h1', {}, nomeTurma(turma)),
     el('div', { class: 'folha' },
       el('label', {}, 'Data', el('input', { type: 'date', value: c.data, onchange: (e) => e.target.value && refazer(C.definirData(c, e.target.value)) })),
       el('label', {}, 'Aulas neste dia', el('select', { onchange: (e) => refazer(C.definirAulas(c, Number(e.target.value))) },
         el('option', { value: '1', selected: c.aulas === 1 }, '1 aula'), el('option', { value: '2', selected: c.aulas === 2 }, '2 aulas seguidas')))),
-    el('p', { class: 'nota' }, 'Toque no nome de quem FALTOU. Quem não está marcado está presente.'),
+    el('button', { class: 'grande primario', onclick: () => velocidadeTela(c.id) },
+      C.posicao(c) > 0 && !C.terminou(c, turma.alunos.length) ? `Modo velocidade (continuar no ${C.posicao(c) + 1}º)` : 'Modo velocidade'),
+    el('p', { class: 'nota' }, 'Ou toque no nome de quem FALTOU. Quem não está marcado está presente.'),
     ...lista,
     el('h2', {}, 'Aluno que não está na lista'),
     el('div', { class: 'acoes' }, campoNovo, el('button', { onclick: () => {
@@ -165,7 +178,50 @@ function chamadaTela(id) {
     ...novos,
     el('button', { class: 'discreto perigo', onclick: () => { if (confirm('Apagar esta chamada?')) { guardar(C.apagarChamada(chamadas, c.id)); inicio(); } } }, 'Apagar esta chamada'),
     el('div', { class: 'resumo' }, el('span', {}, `${n.faltas} falta(s) · ${n.presentes} presente(s)${n.novos ? ` · ${n.novos} novo(s)` : ''}`),
-      el('button', { class: 'primario', onclick: () => { aviso = { texto: 'Chamada guardada.', tipo: 'ok' }; inicio(); } }, 'Pronto')));
+      el('button', { class: 'primario', onclick: () => { aviso = { texto: 'Chamada guardada.', tipo: 'ok' }; sairDaChamada(c, turma); } }, 'Pronto')));
+}
+
+const toque = (faltou = false) => { if (navigator.vibrate) navigator.vibrate(faltou ? [30, 40, 30] : 15); }; // faltou vibra diferente: dá para sentir o erro sem olhar
+
+function velocidadeTela(id) {
+  const c = chamadas.find((x) => x.id === id);
+  const turma = c && turmaDe(c.turmaId);
+  if (!turma) { inicio(); return; }
+  const total = turma.alunos.length;
+  if (C.terminou(c, total)) { velocidadeFim(c, turma); return; }
+  const aluno = turma.alunos[C.posicao(c)];
+  const jaFalta = c.faltas.includes(aluno.matricula);
+  const nota = c.notas[aluno.matricula];
+  const responder = (faltou) => { toque(faltou); atualizar(C.responder(c, aluno.matricula, faltou, total)); velocidadeTela(id); };
+  mostrar(
+    el('div', { class: 'vel' },
+      el('div', { class: 'vel-topo' }, el('span', {}, `${C.posicao(c) + 1} de ${total}`), el('button', { class: 'discreto', onclick: () => chamadaTela(id) }, 'Ver lista')),
+      el('div', { class: 'vel-barra', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(C.posicao(c)) },
+        el('span', { style: `width:${Math.round((C.posicao(c) / total) * 100)}%` })),
+      // a área grande, com o nome, vale PRESENTE: o caso comum é um toque em qualquer lugar dela
+      el('button', { class: 'vel-presente', onclick: () => responder(false), 'aria-label': `${aluno.nome}: presente` },
+        el('span', { class: 'vel-nome' }, aluno.nome),
+        jaFalta ? el('span', { class: 'vel-estado' }, 'Marcado antes: faltou') : null,
+        el('span', { class: 'vel-dica' }, 'toque aqui: PRESENTE')),
+      el('button', { class: 'vel-botao vel-faltou', onclick: () => responder(true) }, 'Faltou'),
+      el('div', { class: 'vel-rodape' },
+        el('button', { class: 'vel-voltar', disabled: C.posicao(c) === 0, onclick: () => { atualizar(C.voltar(c)); velocidadeTela(id); } }, '← Voltar'),
+        el('button', { class: `vel-voltar${nota ? ' tem' : ''}`, onclick: () => {
+          const texto = prompt(`Observação sobre ${aluno.nome}:`, nota || '');
+          if (texto !== null) { atualizar(C.definirNota(c, aluno.matricula, texto)); velocidadeTela(id); }
+        } }, nota ? '✎ Observação' : '+ Observação'))));
+}
+
+function velocidadeFim(c, turma) {
+  const faltosos = turma.alunos.filter((a) => c.faltas.includes(a.matricula));
+  mostrar(
+    el('h1', {}, 'Chamada feita'),
+    el('p', {}, `${faltosos.length} falta(s) · ${turma.alunos.length - faltosos.length} presente(s)`),
+    el('div', { class: 'folha' }, faltosos.length ? el('ul', {}, ...faltosos.map((a) => el('li', {}, a.nome))) : el('p', {}, 'Ninguém faltou.')),
+    el('p', { class: 'nota' }, 'Confira: se alguém está errado, volte à lista e toque no nome.'),
+    el('button', { class: 'grande primario', onclick: () => { aviso = { texto: 'Chamada guardada.', tipo: 'ok' }; inicio(); } }, 'Pronto'),
+    el('button', { class: 'grande', onclick: () => chamadaTela(c.id) }, 'Ver lista e corrigir'),
+    el('button', { class: 'discreto', onclick: () => { atualizar(C.voltar(c)); velocidadeTela(c.id); } }, '← Voltar ao último aluno'));
 }
 
 if (G.pareamentoDoEndereco()) aviso = { texto: 'Celular pareado com o computador.', tipo: 'ok' };

@@ -40,3 +40,18 @@ label > input, label > select { margin-top: .25rem; }
 .resumo { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tinta); color: #fff; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
 .resumo button { min-height: 44px; }
 .chip { display: inline-block; font-size: .8rem; font-weight: 600; background: var(--aviso-fundo); border-radius: 99px; padding: .1rem .6rem; }
+
+/* Modo velocidade: um aluno por vez, botões enormes para o polegar */
+.vel { display: flex; flex-direction: column; min-height: calc(100dvh - 2rem - env(safe-area-inset-bottom)); }
+.vel-topo { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.vel-barra { height: 6px; background: var(--linha); border-radius: 3px; overflow: hidden; margin: .3rem 0 0; }
+.vel-barra > span { display: block; height: 100%; background: var(--azul); transition: width 120ms ease; }
+.vel-presente { flex: 1; width: 100%; margin: .6rem 0; border: 2px solid var(--ok); border-radius: 16px; background: var(--ok-fundo); color: var(--ok); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; padding: 1rem; }
+.vel-nome { font-size: 2rem; line-height: 1.2; font-weight: 700; text-align: center; color: var(--tinta); overflow-wrap: anywhere; }
+.vel-estado { color: var(--lacre); font-weight: 700; }
+.vel-dica { font-size: .85rem; font-weight: 600; letter-spacing: .04em; }
+.vel-botao { width: 100%; min-height: 20dvh; font-size: 1.8rem; font-weight: 700; border-radius: 16px; border-width: 2px; }
+.vel-faltou { background: var(--lacre-fundo); border-color: var(--lacre); color: var(--lacre); }
+.vel-rodape { display: flex; justify-content: center; gap: .8rem; margin-top: .5rem; }
+.vel-voltar { min-height: 40px; font-size: .9rem; padding: .3rem 1.1rem; }
+.vel-voltar.tem { border-color: var(--azul); color: var(--azul); }

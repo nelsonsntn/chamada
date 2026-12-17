@@ -6,6 +6,9 @@
 //     · definirAulas(c, 1|2) · definirData(c, iso) -> nova chamada (a original não muda)
 // - contagem(c, turma) -> {faltas, presentes, novos} ; proximaOrdem(chamadas, turmaId, data) -> número (aulas do mesmo dia na ordem)
 // - salvarChamada(lista, c) -> lista ; apagarChamada(lista, id) -> lista ; chamadasDaSemana(lista, iso) -> lista (segunda a domingo)
+// - Modo velocidade (um aluno por vez): posicao(c) -> índice do aluno atual (0 se nunca usado) ; responder(c, matricula, faltou, total)
+//     -> marca (sem alternar: define) e avança ; voltar(c) -> aluno anterior ; terminou(c, total) -> boolean ; definirFalta(c, matricula, faltou)
+//     `posicao` é só do celular (o computador ignora). Quem ainda não foi chamado conta como presente: por isso a tela avisa se parar no meio.
 // Formato igual ao que o computador espera (estojo-chamada/nucleo/semana.js). Marcar = FALTOU; quem não está marcado está presente.
 const MAX_NOTA = 300;
 const MAX_NOME = 120;
@@ -63,3 +66,15 @@ export function chamadasDaSemana(lista, iso) {
   const ate = new Date(emMs(de) + 6 * 86400000).toISOString().slice(0, 10);
   return lista.filter((c) => c.data >= de && c.data <= ate).sort((a, b) => a.data.localeCompare(b.data) || a.ordem - b.ordem);
 }
+
+export const posicao = (c) => (Number.isInteger(c.posicao) && c.posicao > 0 ? c.posicao : 0);
+
+export const definirFalta = (c, matricula, faltou) => {
+  const tem = c.faltas.includes(matricula);
+  if (faltou === tem) return c;
+  return { ...c, faltas: faltou ? [...c.faltas, matricula] : c.faltas.filter((m) => m !== matricula) };
+};
+
+export const responder = (c, matricula, faltou, total) => ({ ...definirFalta(c, matricula, faltou), posicao: Math.min(posicao(c) + 1, total) });
+export const voltar = (c) => ({ ...c, posicao: Math.max(posicao(c) - 1, 0) });
+export const terminou = (c, total) => total > 0 && posicao(c) >= total;
