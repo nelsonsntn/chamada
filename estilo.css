@@ -1,0 +1,42 @@
+/* Chamada no celular — papel creme e tinta azul, como o resto do Estojo; feito para o polegar. */
+:root {
+  --papel: #f5f0e6; --folha: #fffdf8; --linha: #ddd3c1; --tinta: #1d2740; --suave: #5a6377;
+  --azul: #2346a0; --lacre: #a8261c; --lacre-fundo: #f9e3df; --ok: #1f6b45; --ok-fundo: #e1f1e7; --aviso-fundo: #fbefd2;
+  --sans: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--papel); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 16px/1.45 var(--sans); color: var(--tinta); min-height: 100dvh; }
+main { max-width: 560px; margin: 0 auto; padding: max(1rem, env(safe-area-inset-top)) 1rem calc(6rem + env(safe-area-inset-bottom)); }
+h1 { font-size: 1.5rem; margin: 0 0 .3rem; }
+h2 { font-size: 1.1rem; margin: 1.2rem 0 .4rem; }
+p { margin: 0 0 .6rem; }
+.nota { color: var(--suave); font-size: .9rem; }
+.folha { background: var(--folha); border: 1px solid var(--linha); border-radius: 12px; padding: .9rem; margin-bottom: .7rem; }
+.alerta { background: var(--aviso-fundo); border-radius: 8px; padding: .6rem .8rem; margin-bottom: .7rem; }
+.alerta.erro { background: var(--lacre-fundo); color: var(--lacre); }
+.alerta.ok { background: var(--ok-fundo); color: var(--ok); }
+button { font: inherit; font-weight: 600; min-height: 48px; padding: .6rem 1rem; border-radius: 10px; border: 1px solid var(--linha);
+  background: var(--folha); color: var(--tinta); touch-action: manipulation; }
+button:active { transform: scale(.97); }
+button:disabled { opacity: .55; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.primario { background: var(--azul); border-color: var(--azul); color: #fff; }
+.perigo { color: var(--lacre); border-color: #e7b8b2; }
+.discreto { background: transparent; border-color: transparent; color: var(--azul); font-weight: 500; }
+.grande { width: 100%; min-height: 56px; margin: .3rem 0; }
+.acoes { display: flex; gap: .6rem; flex-wrap: wrap; margin: .8rem 0; }
+.linha { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+input[type=text], input[type=date], select, textarea { width: 100%; font: inherit; font-size: 16px; padding: .65rem .7rem; border-radius: 8px; border: 1px solid var(--linha); background: #fff; color: var(--tinta); }
+label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: .6rem; }
+label > input, label > select { margin-top: .25rem; }
+.aluno { display: flex; gap: .5rem; align-items: stretch; margin-bottom: .45rem; }
+.aluno > .nome { flex: 1; text-align: left; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.aluno > .nome.falta { background: var(--lacre-fundo); border-color: #e7b8b2; color: var(--lacre); }
+.aluno > .nome .marca { font-size: .85rem; font-weight: 700; }
+.aluno > .obs { flex: none; width: 52px; padding: 0; }
+.aluno > .obs.tem { border-color: var(--azul); color: var(--azul); }
+.resumo { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tinta); color: #fff; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.resumo button { min-height: 44px; }
+.chip { display: inline-block; font-size: .8rem; font-weight: 600; background: var(--aviso-fundo); border-radius: 99px; padding: .1rem .6rem; }
