@@ -55,3 +55,10 @@ label > input, label > select { margin-top: .25rem; }
 .vel-rodape { display: flex; justify-content: center; gap: .8rem; margin-top: .5rem; }
 .vel-voltar { min-height: 40px; font-size: .9rem; padding: .3rem 1.1rem; }
 .vel-voltar.tem { border-color: var(--azul); color: var(--azul); }
+
+/* Clarão de resposta ao toque (vale onde não há vibração, como no iPhone) */
+.pisca { position: fixed; inset: 0; pointer-events: none; opacity: 0; animation: pisca 260ms ease-out; z-index: 10; }
+.pisca-ok { background: var(--ok); }
+.pisca-falta { background: var(--lacre); }
+@keyframes pisca { 0% { opacity: .28; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pisca { animation-duration: 1ms; } }

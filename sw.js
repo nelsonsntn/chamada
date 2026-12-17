@@ -1,7 +1,7 @@
 // CONTRATO DO MÓDULO: service worker da Chamada no celular: guarda o app para abrir sem internet.
 // - só guarda os arquivos do próprio app (mesma origem, GET); nunca as conversas com o computador (outra origem, chave no cabeçalho)
 // - versão do cache: mude VERSAO quando mudar o app
-const VERSAO = 'chamada-20261217-163752';
+const VERSAO = 'chamada-20261217-172049';
 const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'icone.svg', 'icone-180.png', 'icone-192.png', 'icone-512.png', 'manifest.webmanifest', 'js/app.js', 'js/chamada.js', 'js/guardado.js', 'js/envio.js'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
