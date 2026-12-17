@@ -4,7 +4,7 @@
 // - Fluxo: parear (QR no computador) → "Baixar turmas" → tocar na turma → tocar nos faltosos → "Pronto" → "Enviar ao computador"
 // - velocidadeTela(id) : modo velocidade, um aluno por vez: toque na área grande = PRESENTE, botão Faltou, Voltar e Observação (pequenos); ao fim, resumo
 // - sairDaChamada(c, turma) : volta ao início; se o modo velocidade parou no meio, pede confirmação (os não chamados ficam presentes)
-// - toque(faltou) : vibra (40 ms presente; 70-60-70 faltou) e dá um clarão na tela ; testarVibracao() : botão que diz se o aparelho vibra
+// - toque(faltou) : clarão na tela (verde presente, vermelho falta) e, só quando FALTOU, um bipe curto (bipe()); sem vibração (o Firefox do Android não deixa)
 // Marcar = FALTOU. Quem não está marcado está presente. Tudo é salvo no aparelho a cada toque.
 import * as C from './chamada.js';
 import * as G from './guardado.js';
@@ -108,7 +108,6 @@ function inicio() {
     filhos.push(enviar, arquivo);
   }
   if (envio) filhos.push(el('p', { class: 'nota' }, `Último envio: ${new Date(envio.em).toLocaleString('pt-BR')}`));
-  filhos.push(el('button', { class: 'discreto', onclick: testarVibracao }, 'Testar vibração'));
   if (pareado) {
     filhos.push(el('button', { class: 'discreto', onclick: () => { if (confirm('Desfazer o pareamento com o computador?')) { G.esquecerPonte(); inicio(); } } }, 'Desparear'));
   }
@@ -183,25 +182,31 @@ function chamadaTela(id) {
       el('button', { class: 'primario', onclick: () => { aviso = { texto: 'Chamada guardada.', tipo: 'ok' }; sairDaChamada(c, turma); } }, 'Pronto')));
 }
 
-/** Resposta ao toque: vibra (Android/Chrome; o iPhone não deixa) e dá um clarão curto na tela, que vale em qualquer aparelho. */
+let audio = null;
+/** Bipe curto (só para FALTOU): sem arquivo de som, gerado na hora; precisa de um toque do professor antes, e o toque que marca já serve. */
+function bipe() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const t = audio.currentTime;
+    const osc = audio.createOscillator();
+    const ganho = audio.createGain();
+    osc.frequency.value = 880;
+    ganho.gain.setValueAtTime(0.0001, t);
+    ganho.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
+    ganho.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    osc.connect(ganho).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.22);
+  } catch { /* sem som neste aparelho: o clarão vermelho basta */ }
+}
+
+/** Resposta ao toque: clarão curto na tela (verde presente, vermelho falta) e, só quando FALTOU, um bipe. Sem vibração. */
 function toque(faltou = false) {
-  if (navigator.vibrate) navigator.vibrate(faltou ? [70, 60, 70] : 40); // curto demais (<30 ms) muitos celulares nem sentem
+  if (faltou) bipe();
   const clarao = el('div', { class: `pisca ${faltou ? 'pisca-falta' : 'pisca-ok'}`, 'aria-hidden': 'true' });
   document.body.append(clarao);
   setTimeout(() => clarao.remove(), 260);
-}
-
-/** Botão "Testar vibração" da tela inicial: diz se o aparelho suporta e se o navegador aceitou. */
-function testarVibracao() {
-  if (!('vibrate' in navigator)) {
-    aviso = { texto: 'Este navegador não permite vibração (o iPhone/Safari não deixa). O app dá um clarão na tela no lugar.', tipo: 'erro' };
-  } else if (navigator.vibrate([200, 100, 200])) {
-    aviso = { texto: 'Mandei a vibração. Se não sentiu: veja o modo silencioso, a economia de bateria e a opção "vibração ao toque" nas configurações do celular.', tipo: 'ok' };
-  } else {
-    aviso = { texto: 'O navegador recusou a vibração. Tente de novo tocando direto no botão.', tipo: 'erro' };
-  }
-  toque(false);
-  inicio();
 }
 
 function velocidadeTela(id) {
